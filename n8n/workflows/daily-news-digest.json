@@ -1,0 +1,205 @@
+{
+  "name": "每日新闻摘要推送",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "每日8点触发",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://hnrss.org/frontpage",
+        "options": {}
+      },
+      "id": "fetch-rss",
+      "name": "获取Hacker News",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "maxItems": 5
+      },
+      "id": "limit-items",
+      "name": "限制5条",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "split-items",
+      "name": "逐条处理",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [850, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/api/n8n/translate",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "text",
+              "value": "={{ $json.title }}"
+            },
+            {
+              "name": "target_lang",
+              "value": "zh-CN"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "translate-title",
+      "name": "翻译标题",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1050, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/api/n8n/discord/message",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "title",
+              "value": "={{ $json.data.translated }}"
+            },
+            {
+              "name": "description",
+              "value": "原标题: {{ $('逐条处理').item.json.title }}"
+            },
+            {
+              "name": "url",
+              "value": "={{ $('逐条处理').item.json.link }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "push-discord",
+      "name": "推送到Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1250, 300]
+    },
+    {
+      "parameters": {
+        "amount": 1
+      },
+      "id": "wait",
+      "name": "等待1秒",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1,
+      "position": [1450, 300]
+    }
+  ],
+  "connections": {
+    "每日8点触发": {
+      "main": [
+        [
+          {
+            "node": "获取Hacker News",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "获取Hacker News": {
+      "main": [
+        [
+          {
+            "node": "限制5条",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "限制5条": {
+      "main": [
+        [
+          {
+            "node": "逐条处理",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "逐条处理": {
+      "main": [
+        [
+          {
+            "node": "翻译标题",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "翻译标题": {
+      "main": [
+        [
+          {
+            "node": "推送到Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "推送到Discord": {
+      "main": [
+        [
+          {
+            "node": "等待1秒",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "等待1秒": {
+      "main": [
+        [
+          {
+            "node": "逐条处理",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "updatedAt": "2026-02-10T00:00:00.000Z",
+  "versionId": "1"
+}

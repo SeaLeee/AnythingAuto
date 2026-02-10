@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  # n8n 工作流引擎
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: anythingauto-n8n
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=admin
+      - N8N_BASIC_AUTH_PASSWORD=anythingauto123
+      - N8N_HOST=localhost
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=http://localhost:5678/
+      - GENERIC_TIMEZONE=Asia/Shanghai
+      - TZ=Asia/Shanghai
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n/workflows:/home/node/workflows
+    restart: unless-stopped
+    networks:
+      - anythingauto-network
+
+  # AnythingAuto 后端API
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: anythingauto-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - TZ=Asia/Shanghai
+    volumes:
+      - ./backend/data:/app/backend/data
+      - ./backend/.env:/app/backend/.env:ro
+    restart: unless-stopped
+    networks:
+      - anythingauto-network
+
+volumes:
+  n8n_data:
+
+networks:
+  anythingauto-network:
+    driver: bridge

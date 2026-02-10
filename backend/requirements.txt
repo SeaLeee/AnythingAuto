@@ -1,0 +1,36 @@
+# Core
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+pydantic==2.5.0
+pydantic-settings==2.1.0
+
+# Database
+sqlalchemy==2.0.23
+aiosqlite==0.19.0
+
+# Scheduling
+apscheduler==3.10.4
+
+# YouTube Processing
+yt-dlp==2023.11.16
+
+# Translation
+googletrans==4.0.0-rc1
+httpx==0.25.2
+
+# Discord/Notifications
+aiohttp==3.9.1
+discord-webhook==1.3.0
+
+# RSS/News Fetching
+feedparser==6.0.10
+beautifulsoup4==4.12.2
+lxml==4.9.3
+
+# LLM Support (optional)
+openai==1.3.7
+
+# Utils
+python-dotenv==1.0.0
+python-multipart==0.0.6
+jinja2==3.1.2

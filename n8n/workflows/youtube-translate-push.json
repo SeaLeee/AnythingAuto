@@ -1,0 +1,189 @@
+{
+  "name": "YouTube视频翻译推送",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "定时触发",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/api/n8n/youtube/channel-videos",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "channel_url",
+              "value": "https://www.youtube.com/@YourChannelHere"
+            },
+            {
+              "name": "limit",
+              "value": "3"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "get-videos",
+      "name": "获取频道视频",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "split-videos",
+      "name": "拆分视频列表",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/api/n8n/youtube/process",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "video_url",
+              "value": "={{ $json.url }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "process-video",
+      "name": "处理视频",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [850, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/api/n8n/discord/video",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "video_title",
+              "value": "={{ $json.data.title }}"
+            },
+            {
+              "name": "video_url",
+              "value": "={{ $json.data.url }}"
+            },
+            {
+              "name": "channel_name",
+              "value": "={{ $json.data.channel_name }}"
+            },
+            {
+              "name": "thumbnail",
+              "value": "={{ $json.data.thumbnail }}"
+            },
+            {
+              "name": "translated_title",
+              "value": "={{ $json.data.title_translated }}"
+            },
+            {
+              "name": "summary",
+              "value": "={{ $json.data.summary }}"
+            },
+            {
+              "name": "explanation",
+              "value": "={{ $json.data.explanation }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "push-discord",
+      "name": "推送到Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1050, 300]
+    }
+  ],
+  "connections": {
+    "定时触发": {
+      "main": [
+        [
+          {
+            "node": "获取频道视频",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "获取频道视频": {
+      "main": [
+        [
+          {
+            "node": "拆分视频列表",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "拆分视频列表": {
+      "main": [
+        [
+          {
+            "node": "处理视频",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "处理视频": {
+      "main": [
+        [
+          {
+            "node": "推送到Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "推送到Discord": {
+      "main": [
+        [
+          {
+            "node": "拆分视频列表",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "updatedAt": "2026-02-10T00:00:00.000Z",
+  "versionId": "1"
+}
